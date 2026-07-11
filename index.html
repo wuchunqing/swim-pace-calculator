@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Swim Pace Calculator — Finish Time &amp; Split Planner</title>
+  <meta name="description" content="Free swim pace calculator. Convert pace per 100m/100yd to finish time, plan race splits &amp; predict triathlon swim times. Freestyle, IM &amp; pool length support — inspired by SwimSwam &amp; MySwimPro.">
+  <meta name="google-site-verification" content="uz_j2c_UOuyTXyW6W87egnN8gHCyfSqm3kyY_XEx62w" />
+  <meta name="theme-color" content="#0284C7">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --primary:#0284C7;--primary-dark:#0369A1;--primary-light:#E0F2FE;
+      --accent:#38BDF8;--ink:#0C4A6E;--muted:#64748B;--line:#E2E8F0;
+      --bg:#F0F9FF;--card:#fff;--radius:16px;
+      --shadow:0 8px 32px rgba(2,132,199,.08);
+      --ok:#059669;--warn:#D97706;
+    }
+    body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:#1E293B;line-height:1.65;font-size:15px}
+    .container{max-width:1080px;margin:0 auto;padding:0 20px}
+    header{background:#fff;border-bottom:1px solid var(--line);padding:16px 0;position:sticky;top:0;z-index:10}
+    .logo{font-size:20px;font-weight:800;color:var(--primary);text-decoration:none}
+    .hero{padding:40px 0 24px;text-align:center;background:linear-gradient(165deg,#E0F2FE,#BAE6FD 50%,#F0F9FF)}
+    .hero-badge{display:inline-block;background:var(--primary-light);color:var(--primary-dark);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:6px 14px;border-radius:999px;margin-bottom:12px}
+    .hero h1{font-size:clamp(26px,4vw,38px);font-weight:800;color:var(--ink);margin-bottom:8px}
+    .hero p{max-width:660px;margin:0 auto;color:var(--muted);font-size:15px}
+    .metrics{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}
+    .metric-pill{padding:8px 14px;background:#fff;border:1px solid var(--line);border-radius:999px;font-size:12px;font-weight:700;color:var(--ink)}
+    .metric-pill span{color:var(--primary)}
+    .layout{display:grid;grid-template-columns:1fr 280px;gap:24px;align-items:start;margin:28px 0}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:28px}
+    .card h2{font-size:18px;font-weight:800;color:var(--ink);margin-bottom:4px}
+    .card .sub{font-size:13px;color:var(--muted);margin-bottom:20px}
+    .sec-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--primary-dark);margin:18px 0 10px}
+    .sec-label:first-of-type{margin-top:0}
+    .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:16px}
+    label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:5px}
+    .input,.select{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:11px;font:inherit;font-size:14px;font-weight:600;background:#fff}
+    .input:focus,.select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(2,132,199,.12)}
+    .hint{font-size:12px;color:var(--muted);padding:11px 12px;background:#F8FAFC;border-radius:10px;border-left:3px solid var(--accent);margin-bottom:16px}
+    .opt-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+    .opt-btn{padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer;color:var(--muted)}
+    .opt-btn.active{border-color:var(--primary);background:var(--primary-light);color:var(--primary-dark)}
+    .panel{display:none}.panel.show{display:block}
+    .pace-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .btn-row{display:flex;gap:10px;flex-wrap:wrap}
+    .btn-main{flex:1;min-width:140px;padding:14px 20px;background:linear-gradient(135deg,#38BDF8,#0284C7);color:#fff;border:none;border-radius:11px;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+    .btn-ghost{padding:14px 20px;border:1.5px solid var(--line);border-radius:11px;background:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;color:var(--muted)}
+    .results{display:none;margin-top:24px;padding-top:22px;border-top:1px solid var(--line)}
+    .results.show{display:block}
+    .plan-preview{margin-top:24px;padding-top:22px;border-top:1px dashed var(--line)}
+    .plan-preview.hide{display:none}
+    .plan-preview h3{font-size:15px;font-weight:800;color:var(--ink);margin-bottom:4px}
+    .plan-preview .pv-sub{font-size:13px;color:var(--muted);margin-bottom:16px}
+    .preview-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+    .preview-cell{background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:12px;padding:14px;text-align:center}
+    .preview-cell .k{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+    .preview-cell .v{font-size:14px;font-weight:800;color:#94A3B8}
+    .result-hero{text-align:center;color:#fff;border-radius:18px;padding:26px;margin-bottom:16px;background:linear-gradient(145deg,#38BDF8,#0284C7)}
+    .result-hero .lbl{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;opacity:.92}
+    .result-hero .val{font-size:clamp(28px,6vw,44px);font-weight:900;margin:8px 0 4px}
+    .result-hero .sub{font-size:14px;opacity:.9}
+    .result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+    .result-cell{background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+    .result-cell .k{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+    .result-cell .v{font-size:14px;font-weight:800;color:var(--primary-dark)}
+    .result-cell .v.ok{color:var(--ok)}.result-cell .v.gold{color:#B45309}
+    .split-table,.bench-table{width:100%;border-collapse:collapse;font-size:13px;margin:16px 0}
+    .split-table th,.split-table td,.bench-table th,.bench-table td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}
+    .split-table th,.bench-table th{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--muted);background:#F8FAFC}
+    .split-table td:last-child,.split-table th:last-child,.bench-table td:last-child,.bench-table th:last-child{text-align:right;font-weight:700}
+    .split-wrap{max-height:280px;overflow-y:auto;border:1px solid var(--line);border-radius:12px}
+    .split-wrap .split-table{margin:0}
+    .level-bar{display:flex;height:28px;border-radius:999px;overflow:hidden;border:1px solid var(--line);margin:16px 0}
+    .level-seg{flex:1;display:flex;align-items:center;justify-content:center;font-size:7px;font-weight:800;color:#fff;text-transform:uppercase;opacity:.4}
+    .level-seg.on{opacity:1;box-shadow:inset 0 0 0 2px #FFD60A}
+    .level-seg.l1{background:#94A3B8}.level-seg.l2{background:#64748B}.level-seg.l3{background:#D97706}
+    .level-seg.l4{background:#2563EB}.level-seg.l5{background:#0284C7}
+    .summary-table{width:100%;border-collapse:collapse;font-size:14px}
+    .summary-table td{padding:9px 0;border-bottom:1px solid var(--line)}
+    .summary-table td:first-child{color:var(--muted);font-weight:600;width:52%}
+    .summary-table td:last-child{font-weight:700;text-align:right}
+    .tip-box,.note-box{margin-top:12px;padding:12px;border-radius:10px;font-size:12px;line-height:1.6}
+    .tip-box{background:var(--primary-light);border:1px solid #BAE6FD;color:var(--primary-dark)}
+    .note-box{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E}
+    .sidebar{display:flex;flex-direction:column;gap:14px}
+    .sidebar-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+    .sidebar-card h3{font-size:14px;font-weight:800;margin-bottom:10px}
+    .ref-table{width:100%;font-size:12px;border-collapse:collapse}
+    .ref-table td{padding:6px 0;border-bottom:1px dashed var(--line)}
+    .ref-table td:last-child{text-align:right;font-weight:700}
+    .sidebar-list{list-style:none;font-size:12px;color:var(--muted);line-height:1.9}
+    .guide-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:28px 0}
+    .guide-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+    .guide-card h2{font-size:16px;font-weight:800;margin-bottom:8px}
+    .guide-card p,.guide-card li{font-size:14px;color:var(--muted)}
+    .guide-card ul{padding-left:18px;margin-top:6px}
+    .formula-box{background:#F8FAFC;border:1px solid var(--line);border-radius:10px;padding:14px;font-family:ui-monospace,monospace;font-size:13px;line-height:1.8;margin:12px 0;color:var(--ink)}
+    details{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+    details[open]{border-color:var(--primary)}
+    summary{padding:13px 16px;font-weight:700;cursor:pointer;list-style:none;font-size:14px}
+    summary::-webkit-details-marker{display:none}
+    details p{padding:0 16px 14px;font-size:13px;color:var(--muted);line-height:1.65}
+    footer{text-align:center;padding:24px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);background:#fff;margin-top:20px}
+    .ad-top,.ad-sidebar,.ad-bottom,.ad-mid{display:flex;justify-content:center;align-items:center;margin:16px auto;overflow:hidden;min-height:50px}
+    .ad-top{width:100%;max-width:728px;min-height:90px}
+    .ad-mid{width:100%;max-width:728px;min-height:90px;margin:8px auto 24px}
+    .ad-sidebar{width:100%;max-width:300px;min-height:250px;border-radius:var(--radius)}
+    .ad-bottom{width:100%;max-width:320px;min-height:50px}
+    .sec-title{font-size:18px;font-weight:800;margin-bottom:12px;color:var(--ink)}
+    @media(max-width:860px){
+      .layout,.form-grid,.result-grid,.guide-grid,.preview-grid,.pace-row{grid-template-columns:1fr}
+      .level-seg{font-size:5px}
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="container"><a href="#" class="logo">Swim Pace Calculator</a></div>
+</header>
+
+<section class="hero">
+  <div class="container">
+    <span class="hero-badge">Pace · splits · race predictor</span>
+    <h1>Swim Pace Calculator</h1>
+    <p>Convert swim pace to finish time, plan race splits &amp; predict triathlon swim legs — inspired by SwimSwam, MySwimPro &amp; USA Swimming split charts. Works for pool &amp; open water, meters &amp; yards.</p>
+    <div class="metrics">
+      <div class="metric-pill"><span>3 modes</span> pace · time · predict</div>
+      <div class="metric-pill"><span>100m / 100yd</span> pace units</div>
+      <div class="metric-pill"><span>Split table</span> every 100m</div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <div class="ad-top">
+    <script>atOptions={'key':'b31a21d357a574f5abfe948e08497cc3','format':'iframe','height':90,'width':728,'params':{}};</script>
+    <script src="https://www.highperformanceformat.com/b31a21d357a574f5abfe948e08497cc3/invoke.js"></script>
+    <script data-cfasync="false" src="https://adsterra-xxx1.js"></script>
+  </div>
+</div>
+
+<div class="container">
+  <div class="layout">
+    <main class="card">
+      <h2>Calculate swim pace &amp; finish time</h2>
+      <p class="sub">Enter distance and either pace (per 100m/100yd) or total time. Get finish time, speed, split chart &amp; level rating. Stroke &amp; pool length adjust pace benchmarks.</p>
+
+      <div class="sec-label">Calculation mode</div>
+      <div class="opt-row" id="modeRow">
+        <button type="button" class="opt-btn active" data-mode="pace">Pace → finish time</button>
+        <button type="button" class="opt-btn" data-mode="time">Time → pace</button>
+        <button type="button" class="opt-btn" data-mode="predict">Race predictor</button>
+      </div>
+
+      <div class="sec-label">Pool &amp; units</div>
+      <div class="opt-row" id="unitRow">
+        <button type="button" class="opt-btn active" data-unit="m">Meters (25m / 50m)</button>
+        <button type="button" class="opt-btn" data-unit="yd">Yards (25yd)</button>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label for="distance" id="distLbl">Distance (m)</label>
+          <input class="input" type="number" id="distance" value="1500" min="50" max="10000" step="50">
+        </div>
+        <div>
+          <label for="poolLen">Pool length</label>
+          <select class="select" id="poolLen">
+            <option value="25" selected>25 m (short course)</option>
+            <option value="50">50 m (long course)</option>
+          </select>
+        </div>
+        <div>
+          <label for="stroke">Stroke</label>
+          <select class="select" id="stroke">
+            <option value="free" selected>Freestyle</option>
+            <option value="back">Backstroke</option>
+            <option value="breast">Breaststroke</option>
+            <option value="fly">Butterfly</option>
+            <option value="im">Individual medley</option>
+          </select>
+        </div>
+        <div>
+          <label for="distPreset">Distance preset</label>
+          <select class="select" id="distPreset">
+            <option value="">Custom</option>
+            <option value="400">400 m/y — sprint</option>
+            <option value="750">750 m — tri sprint</option>
+            <option value="1500" selected>1500 m — Olympic tri</option>
+            <option value="1900">1900 m — 70.3 Ironman</option>
+            <option value="3800">3800 m — Ironman</option>
+            <option value="5000">5000 m — open water</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel show" id="panelPace">
+        <div class="sec-label">Pace per 100 (mm:ss)</div>
+        <div class="pace-row">
+          <div><label for="paceMin">Minutes</label><input class="input" type="number" id="paceMin" value="1" min="0" max="10"></div>
+          <div><label for="paceSec">Seconds</label><input class="input" type="number" id="paceSec" value="45" min="0" max="59"></div>
+        </div>
+      </div>
+
+      <div class="panel" id="panelTime">
+        <div class="sec-label">Total finish time (mm:ss)</div>
+        <div class="pace-row">
+          <div><label for="timeMin">Minutes</label><input class="input" type="number" id="timeMin" value="26" min="0" max="300"></div>
+          <div><label for="timeSec">Seconds</label><input class="input" type="number" id="timeSec" value="15" min="0" max="59"></div>
+        </div>
+      </div>
+
+      <div class="panel" id="panelPredict">
+        <div class="sec-label">Known race result</div>
+        <div class="form-grid">
+          <div><label for="knownDist" id="knownDistLbl">Known distance (m)</label><input class="input" type="number" id="knownDist" value="400" min="50" max="5000"></div>
+          <div><label for="knownMin">Known time (min)</label><input class="input" type="number" id="knownMin" value="6" min="0" max="120"></div>
+          <div><label for="knownSec">Known time (sec)</label><input class="input" type="number" id="knownSec" value="30" min="0" max="59"></div>
+          <div><label for="targetDist" id="targetDistLbl">Predict distance (m)</label><input class="input" type="number" id="targetDist" value="1500" min="50" max="10000"></div>
+        </div>
+      </div>
+
+      <div class="sec-label">Quick pace presets</div>
+      <div class="opt-row" id="presetRow">
+        <button type="button" class="opt-btn" data-p="2:30">Beginner 2:30</button>
+        <button type="button" class="opt-btn active" data-p="1:45">Intermediate 1:45</button>
+        <button type="button" class="opt-btn" data-p="1:30">Advanced 1:30</button>
+        <button type="button" class="opt-btn" data-p="1:15">Competitive 1:15</button>
+      </div>
+
+      <p class="hint">Pace = time per 100m (or 100yd). Open-water swims add ~5–10 sec/100m vs pool due to sighting &amp; currents. Wetsuit legal tri swims typically 2–5% faster.</p>
+
+      <div class="btn-row">
+        <button type="button" class="btn-main" id="btnCalc">Calculate</button>
+        <button type="button" class="btn-ghost" id="btnReset">Reset</button>
+      </div>
+
+      <div class="results" id="results"></div>
+
+      <div class="plan-preview" id="planPreview">
+        <h3>Your swim plan preview</h3>
+        <p class="pv-sub">Enter distance &amp; pace — you'll get a full breakdown like this:</p>
+        <div class="preview-grid">
+          <div class="preview-cell"><div class="k">Finish time</div><div class="v">~26:15</div></div>
+          <div class="preview-cell"><div class="k">Pace /100m</div><div class="v">1:45</div></div>
+          <div class="preview-cell"><div class="k">Level</div><div class="v">Intermediate</div></div>
+        </div>
+        <p class="pv-sub" style="margin:0;text-align:center">Includes split table, speed, level bar &amp; race pacing tips.</p>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sidebar-card">
+        <h3>Freestyle pace guide (/100m)</h3>
+        <table class="ref-table">
+          <tr><td>Beginner</td><td>2:15 – 3:00</td></tr>
+          <tr><td>Intermediate</td><td>1:40 – 2:10</td></tr>
+          <tr><td>Advanced</td><td>1:20 – 1:40</td></tr>
+          <tr><td>Masters comp.</td><td>1:05 – 1:20</td></tr>
+          <tr><td>Elite</td><td>&lt; 1:05</td></tr>
+        </table>
+      </div>
+      <div class="sidebar-card">
+        <h3>Triathlon swim times</h3>
+        <table class="ref-table">
+          <tr><td>Sprint 750m @ 2:00</td><td>~15:00</td></tr>
+          <tr><td>Oly 1500m @ 1:50</td><td>~27:30</td></tr>
+          <tr><td>70.3 1.9km @ 1:45</td><td>~33:15</td></tr>
+          <tr><td>IM 3.8km @ 1:50</td><td>~69:40</td></tr>
+        </table>
+      </div>
+      <div class="sidebar-card">
+        <h3>Stroke pace factors</h3>
+        <ul class="sidebar-list">
+          <li>· Freestyle — baseline (1.0×)</li>
+          <li>· Backstroke — ~1.08× slower</li>
+          <li>· Breaststroke — ~1.35× slower</li>
+          <li>· Butterfly — ~1.15× slower</li>
+          <li>· IM — ~1.12× slower avg.</li>
+        </ul>
+      </div>
+      <div class="sidebar-card">
+        <h3>Quick example</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:10px">1500m @ 1:45/100m → finish ~26:15 · 2.3 km/h · Intermediate.</p>
+        <button type="button" class="btn-ghost" style="width:100%" id="btnExample">Load example</button>
+      </div>
+      <div class="ad-sidebar">
+        <script>atOptions={'key':'5b2625d96c11d7b599cea160717bc0f6','format':'iframe','height':250,'width':300,'params':{}};</script>
+        <script src="https://www.highperformanceformat.com/5b2625d96c11d7b599cea160717bc0f6/invoke.js"></script>
+      </div>
+    </aside>
+  </div>
+
+  <section class="guide-grid">
+    <div class="guide-card">
+      <h2>What is swim pace?</h2>
+      <p>Swim pace is your time per 100 meters (or 100 yards) — the standard unit coaches and triathletes use. Unlike running pace (min/km), swim pace accounts for rest at walls in short-course pools.</p>
+      <div class="formula-box">Finish time = (Pace × Distance) ÷ 100<br>1:45/100m × 1500m = 105 sec × 15 = 1575 sec = 26:15</div>
+    </div>
+    <div class="guide-card">
+      <h2>Negative split strategy</h2>
+      <ul>
+        <li><strong>Even split</strong> — same pace every 100m (hardest to execute)</li>
+        <li><strong>Negative split</strong> — second half faster (recommended for races)</li>
+        <li>Start 2–3 sec/100m slower, build through middle</li>
+        <li>Save 5–10% effort for last 200–400m</li>
+      </ul>
+    </div>
+    <div class="guide-card">
+      <h2>Pool vs open water</h2>
+      <ul>
+        <li>Open water adds 5–10 sec/100m for sighting</li>
+        <li>Wetsuit buoyancy: 2–5% faster in triathlon</li>
+        <li>Current &amp; chop can add 15+ sec/100m</li>
+        <li>Practice sighting every 6–8 strokes in OW</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="ad-mid">
+    <script data-cfasync="false" src="https://adsterra-xxx2.js"></script>
+  </div>
+
+  <h2 class="sec-title">FAQ</h2>
+  <details>
+    <summary>How do I calculate swim pace from finish time?</summary>
+    <p>Pace per 100 = (Total time in seconds ÷ Distance in meters) × 100. Example: 26:15 (1575 sec) for 1500m → (1575 ÷ 1500) × 100 = 105 sec = 1:45/100m. Use "Time → pace" mode in this calculator.</p>
+  </details>
+  <details>
+    <summary>What is a good 100m freestyle pace?</summary>
+    <p>Recreational adult: 2:00–2:30/100m. Fit triathlete: 1:40–1:55. Masters competitive: 1:10–1:25. Elite pool swimmers: under 1:05. Your stroke efficiency matters more than raw fitness for pace improvement.</p>
+  </details>
+  <details>
+    <summary>Meters vs yards — does it matter?</summary>
+    <p>100 yards ≈ 91.4 meters — so 1:40/100yd is faster than 1:40/100m. Always match your pool's unit. US pools often use yards; international &amp; triathlon use meters. This calculator converts labels automatically when you switch units.</p>
+  </details>
+  <details>
+    <summary>How accurate is the race predictor?</summary>
+    <p>Assumes linear pace scaling — accurate for similar distances (400m → 1500m). Less accurate for very long open-water swims where fatigue, nutrition &amp; conditions affect pacing. Add 5–10 sec/100m for open water vs pool predictions.</p>
+  </details>
+  <details>
+    <summary>How many laps is 1500m in a 25m pool?</summary>
+    <p>1500m ÷ 25m = 60 lengths (30 laps — down and back = 1 lap in US terminology). In a 50m pool: 30 lengths. This calculator shows length count and split times per 100m in results.</p>
+  </details>
+  <details>
+    <summary>How can I improve my swim pace?</summary>
+    <p>Focus on catch &amp; pull technique first — drills (catch-up, fingertip drag), core rotation, and reduced drag beat raw endurance. Add 2×/week technique work. Typical improvement: 5–10 sec/100m in 8–12 weeks with structured training.</p>
+  </details>
+</div>
+
+<div class="container">
+  <div class="ad-bottom">
+    <script>atOptions={'key':'5a3667e1a909df26029e97d7d01cf2b5','format':'iframe','height':50,'width':320,'params':{}};</script>
+    <script src="https://www.highperformanceformat.com/5a3667e1a909df26029e97d7d01cf2b5/invoke.js"></script>
+    <script data-cfasync="false" src="https://adsterra-xxx3.js"></script>
+  </div>
+</div>
+
+<footer>
+  <div class="container">Swim Pace Calculator — educational tool inspired by SwimSwam, MySwimPro &amp; USA Swimming standards. Not coaching or medical advice.</div>
+</footer>
+
+<script>
+(function(){
+  var unit='m';
+  var mode='pace';
+  var LEVELS=['Beginner','Recreational','Intermediate','Advanced','Competitive'];
+  var LEVEL_SEC=[180,150,130,110,90];
+  var STROKE_MULT={free:1,back:1.08,breast:1.35,fly:1.15,im:1.12};
+
+  function byId(id){return document.getElementById(id);}
+  function pad(n){return (n<10?'0':'')+n;}
+
+  function parsePace(min,sec){
+    return (parseInt(min,10)||0)*60+(parseInt(sec,10)||0);
+  }
+
+  function fmtTime(sec){
+    sec=Math.round(sec);
+    if(sec<0)sec=0;
+    var h=Math.floor(sec/3600);
+    var m=Math.floor((sec%3600)/60);
+    var s=sec%60;
+    if(h>0)return h+':'+pad(m)+':'+pad(s);
+    return m+':'+pad(s);
+  }
+
+  function fmtPace(sec){
+    sec=Math.round(sec);
+    return Math.floor(sec/60)+':'+pad(sec%60);
+  }
+
+  function unitLbl(){return unit==='m'?'100m':'100yd';}
+  function distUnit(){return unit==='m'?'m':'yd';}
+
+  function getLevel(paceSec,stroke){
+    var adj=paceSec/(STROKE_MULT[stroke]||1);
+    if(adj<=LEVEL_SEC[4])return 4;
+    if(adj<=LEVEL_SEC[3])return 3;
+    if(adj<=LEVEL_SEC[2])return 2;
+    if(adj<=LEVEL_SEC[1])return 1;
+    return 0;
+  }
+
+  function updatePoolOptions(){
+    var sel=byId('poolLen');
+    if(unit==='m'){
+      sel.innerHTML='<option value="25" selected>25 m (short course)</option><option value="50">50 m (long course)</option>';
+    }else{
+      sel.innerHTML='<option value="25" selected>25 yd (short course)</option>';
+    }
+    byId('distLbl').textContent='Distance ('+distUnit()+')';
+    byId('knownDistLbl').textContent='Known distance ('+distUnit()+')';
+    byId('targetDistLbl').textContent='Predict distance ('+distUnit()+')';
+  }
+
+  document.querySelectorAll('#modeRow .opt-btn').forEach(function(b){
+    b.onclick=function(){
+      mode=b.dataset.mode;
+      document.querySelectorAll('#modeRow .opt-btn').forEach(function(x){x.classList.toggle('active',x.dataset.mode===mode);});
+      byId('panelPace').classList.toggle('show',mode==='pace');
+      byId('panelTime').classList.toggle('show',mode==='time');
+      byId('panelPredict').classList.toggle('show',mode==='predict');
+    };
+  });
+
+  document.querySelectorAll('#unitRow .opt-btn').forEach(function(b){
+    b.onclick=function(){
+      unit=b.dataset.unit;
+      document.querySelectorAll('#unitRow .opt-btn').forEach(function(x){x.classList.toggle('active',x.dataset.unit===unit);});
+      updatePoolOptions();
+    };
+  });
+
+  byId('distPreset').onchange=function(){
+    var v=byId('distPreset').value;
+    if(v){byId('distance').value=v;if(mode==='predict')byId('targetDist').value=v;}
+  };
+
+  document.querySelectorAll('#presetRow .opt-btn').forEach(function(b){
+    b.onclick=function(){
+      var p=b.dataset.p.split(':');
+      byId('paceMin').value=p[0];
+      byId('paceSec').value=p[1];
+      document.querySelectorAll('#modeRow .opt-btn').forEach(function(x){x.classList.toggle('active',x.dataset.mode==='pace');});
+      mode='pace';
+      byId('panelPace').classList.add('show');
+      byId('panelTime').classList.remove('show');
+      byId('panelPredict').classList.remove('show');
+      document.querySelectorAll('#presetRow .opt-btn').forEach(function(x){x.classList.remove('active');});
+      b.classList.add('active');
+    };
+  });
+
+  function calculate(scroll){
+    var dist=parseFloat(byId('distance').value)||0;
+    var stroke=byId('stroke').value;
+    var poolLen=parseInt(byId('poolLen').value,10)||25;
+    var paceSec,totalSec,methodNote;
+
+    if(mode==='pace'){
+      if(dist<=0){alert('Enter a valid distance.');return;}
+      paceSec=parsePace(byId('paceMin').value,byId('paceSec').value);
+      if(paceSec<=0){alert('Enter a valid pace.');return;}
+      totalSec=(paceSec*dist)/100;
+      methodNote='From '+fmtPace(paceSec)+'/'+unitLbl()+' pace';
+    }else if(mode==='time'){
+      if(dist<=0){alert('Enter a valid distance.');return;}
+      totalSec=parsePace(byId('timeMin').value,byId('timeSec').value);
+      if(totalSec<=0){alert('Enter a valid finish time.');return;}
+      paceSec=(totalSec/dist)*100;
+      methodNote='From finish time '+fmtTime(totalSec);
+    }else{
+      var kDist=parseFloat(byId('knownDist').value)||0;
+      var kTime=parsePace(byId('knownMin').value,byId('knownSec').value);
+      dist=parseFloat(byId('targetDist').value)||0;
+      if(kDist<=0||dist<=0||kTime<=0){alert('Enter valid known &amp; target distances and time.');return;}
+      paceSec=(kTime/kDist)*100;
+      totalSec=(paceSec*dist)/100;
+      methodNote='Predicted from '+kDist+distUnit()+' in '+fmtTime(kTime);
+    }
+
+    var speedKmh=(dist/1000)/(totalSec/3600);
+    var speedMph=speedKmh/1.60934;
+    var lvlIdx=getLevel(paceSec,stroke);
+    var lengths=Math.ceil(dist/poolLen);
+    var laps=Math.ceil(lengths/2);
+
+    var splitHtml='';
+    var steps=Math.floor(dist/100);
+    if(steps<1)steps=1;
+    if(steps>30)steps=30;
+    for(var i=1;i<=steps;i++){
+      var at=i*100;
+      if(at>dist)at=dist;
+      var cum=(paceSec*at)/100;
+      splitHtml+='<tr><td>'+at+' '+distUnit()+'</td><td>'+fmtTime(cum)+'</td><td>'+fmtPace(paceSec)+'</td></tr>';
+    }
+    if(dist%100!==0&&dist>100){
+      splitHtml+='<tr><td>'+dist+' '+distUnit()+' (finish)</td><td>'+fmtTime(totalSec)+'</td><td>'+fmtPace(paceSec)+'</td></tr>';
+    }
+
+    var strokeLbl={free:'Freestyle',back:'Backstroke',breast:'Breaststroke',fly:'Butterfly',im:'Individual medley'}[stroke];
+    var negSplitPace=paceSec-2;
+    var posSplitPace=paceSec+3;
+
+    var benchmarks=[
+      {n:'Beginner',p:165},
+      {n:'Intermediate',p:105},
+      {n:'Advanced',p:85},
+      {n:'Masters comp.',p:72},
+      {n:'Triathlete (Oly)',p:110}
+    ];
+    var benchHtml=benchmarks.map(function(b){
+      var cls=Math.abs(paceSec-b.p)<8?' style="background:var(--primary-light);font-weight:700"':'';
+      return '<tr'+cls+'><td>'+b.n+'</td><td>'+fmtPace(b.p)+'/'+unitLbl()+'</td></tr>';
+    }).join('');
+    benchHtml+='<tr style="background:var(--primary-light);font-weight:700"><td>Your pace</td><td>'+fmtPace(paceSec)+'/'+unitLbl()+'</td></tr>';
+
+    var levelBar='<div class="level-bar">'+LEVELS.map(function(l,i){
+      return '<div class="level-seg l'+(i+1)+(i===lvlIdx?' on':'')+'">'+l+'</div>';
+    }).join('')+'</div>';
+
+    var tipMsg='Practice negative splits — start at '+fmtPace(paceSec+3)+'/'+unitLbl()+', aim to finish at '+fmtPace(Math.max(60,paceSec-2))+'/'+unitLbl()+' for the last 20%.';
+    if(lvlIdx<=1)tipMsg='Focus on catch &amp; body rotation drills 2×/week. Target dropping 5 sec/'+unitLbl()+' over 8 weeks with technique work before adding volume.';
+    else if(lvlIdx>=3)tipMsg='Strong pace — add threshold sets (10×100 @ '+fmtPace(paceSec-5)+' w/ 15s rest) to push toward '+fmtPace(LEVEL_SEC[Math.min(lvlIdx+1,4)])+('/'+unitLbl())+'.';
+
+    byId('results').innerHTML=
+      '<div class="result-hero"><div class="lbl">Estimated finish time</div><div class="val">'+fmtTime(totalSec)+'</div><div class="sub">'+fmtPace(paceSec)+'/'+unitLbl()+' · '+dist+' '+distUnit()+' '+strokeLbl+' · '+LEVELS[lvlIdx]+'</div></div>'+
+      '<div class="result-grid">'+
+        '<div class="result-cell"><div class="k">Pace / '+unitLbl()+'</div><div class="v ok">'+fmtPace(paceSec)+'</div></div>'+
+        '<div class="result-cell"><div class="k">Speed</div><div class="v">'+speedKmh.toFixed(2)+' km/h</div></div>'+
+        '<div class="result-cell"><div class="k">Speed (mph)</div><div class="v">'+speedMph.toFixed(2)+' mph</div></div>'+
+        '<div class="result-cell"><div class="k">Level</div><div class="v gold">'+LEVELS[lvlIdx]+'</div></div>'+
+        '<div class="result-cell"><div class="k">Pool lengths</div><div class="v">'+lengths+' × '+poolLen+distUnit()+'</div></div>'+
+        '<div class="result-cell"><div class="k">Laps (down+back)</div><div class="v">'+laps+'</div></div>'+
+      '</div>'+
+      '<h3 style="font-size:14px;font-weight:800;margin:16px 0 8px">Pace level ('+strokeLbl+')</h3>'+levelBar+
+      '<h3 style="font-size:14px;font-weight:800;margin:16px 0 8px">Split chart (every 100'+distUnit()+')</h3>'+
+      '<div class="split-wrap"><table class="split-table"><thead><tr><th>Distance</th><th>Cumulative</th><th>Pace</th></tr></thead><tbody>'+splitHtml+'</tbody></table></div>'+
+      '<h3 style="font-size:14px;font-weight:800;margin:16px 0 8px">Pace benchmarks</h3>'+
+      '<table class="bench-table"><thead><tr><th>Level</th><th>Pace</th></tr></thead><tbody>'+benchHtml+'</tbody></table>'+
+      '<table class="summary-table">'+
+        '<tr><td>Distance</td><td>'+dist+' '+distUnit()+'</td></tr>'+
+        '<tr><td>Finish time</td><td>'+fmtTime(totalSec)+' ('+Math.round(totalSec)+' sec)</td></tr>'+
+        '<tr><td>Pace</td><td>'+fmtPace(paceSec)+' / '+unitLbl()+'</td></tr>'+
+        '<tr><td>Negative split target</td><td>Start '+fmtPace(posSplitPace)+' → Finish '+fmtPace(negSplitPace)+'</td></tr>'+
+        '<tr><td>Pool</td><td>'+poolLen+distUnit()+' ('+(poolLen===50?'long':'short')+' course)</td></tr>'+
+        '<tr><td>Method</td><td>'+methodNote+'</td></tr>'+
+      '</table>'+
+      '<p class="tip-box"><strong>Tip:</strong> '+tipMsg+'</p>'+
+      '<p class="note-box"><strong>Note:</strong> Pool times don\'t transfer 1:1 to open water — add 5–10 sec/'+unitLbl()+' for sighting &amp; conditions. Wetsuit-legal tri swims may be 2–5% faster. Turns in short-course pools inflate speed vs long-course.</p>'+
+      '<div class="btn-row" style="margin-top:14px"><button type="button" class="btn-ghost" id="btnCopy">Copy results</button></div>';
+
+    byId('results').classList.add('show');
+    byId('planPreview').classList.add('hide');
+    window._last=byId('results').innerText;
+    byId('btnCopy').onclick=function(){
+      navigator.clipboard.writeText(window._last.replace(/\s+/g,' ').trim()).then(function(){alert('Copied!');});
+    };
+    if(scroll)byId('results').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+
+  function resetForm(){
+    unit='m';mode='pace';
+    document.querySelectorAll('#unitRow .opt-btn').forEach(function(x){x.classList.toggle('active',x.dataset.unit==='m');});
+    document.querySelectorAll('#modeRow .opt-btn').forEach(function(x){x.classList.toggle('active',x.dataset.mode==='pace');});
+    byId('panelPace').classList.add('show');byId('panelTime').classList.remove('show');byId('panelPredict').classList.remove('show');
+    updatePoolOptions();
+    byId('distance').value='1500';byId('distPreset').value='1500';
+    byId('stroke').value='free';byId('paceMin').value='1';byId('paceSec').value='45';
+    byId('timeMin').value='26';byId('timeSec').value='15';
+    byId('knownDist').value='400';byId('knownMin').value='6';byId('knownSec').value='30';
+    byId('targetDist').value='1500';
+    document.querySelectorAll('#presetRow .opt-btn').forEach(function(x){x.classList.toggle('active',x.dataset.p==='1:45');});
+    byId('results').classList.remove('show');byId('results').innerHTML='';
+    byId('planPreview').classList.remove('hide');
+  }
+
+  byId('btnCalc').onclick=function(){calculate(true);};
+  byId('btnReset').onclick=resetForm;
+  byId('btnExample').onclick=function(){resetForm();calculate(true);};
+})();
+</script>
+</body>
+</html>
